@@ -8,15 +8,21 @@ Yoru is a responsive, installable PWA. Its visual direction is a cinematic strea
 - AniList-powered trending/popular shelves, search, title details and artwork.
 - Save/remove anime from My List (stored locally on the device/browser).
 - Continue Watching shelf and Watch History with latest episode, total episode count when available, per-episode progress and last-watched date.
-- Episode and audio-track selection (sub, dub, hard-sub).
-- ZokoAnime iframe playback using its documented AniList embed endpoint, episode navigation, fullscreen, and playback-progress history where the provider emits progress events.
+- Episode and audio-track selection (sub, hard-sub, dub).
+- Correct ZokoAnime iframe route: `/stream/anilist/{id}/{episode}/{track}` with provider progress/completion/error event listener, episode navigation, audio-track selection, auto-next and fullscreen.
 - PWA manifest, service worker and Android install prompt.
 
 ## Playback integration limits
 
-Playback uses ZokoAnime’s documented `/stream/{source}/{id}/{episode}/{track}` iframe endpoint with the AniList ID. ZokoAnime owns the video controls inside the iframe. Its published embed documentation describes playback events but does not document parent-page play, pause, or seek commands; therefore the external play/pause and seek controls cannot honestly be presented as functional. Use the built-in controls inside the video for play, pause and seeking. Yoru listens for documented progress/completion events when available, records the latest episode, and passes the saved position back using the documented `time` parameter. Autoplay is disabled by default.
+Playback is provided by a cross-origin ZokoAnime iframe. Its published embed documentation describes progress/completion/error events via `postMessage`, but does not document parent-page play/pause, seeking, or volume commands. A parent website cannot directly control the media element inside a cross-origin iframe. For that reason:
 
-See the provider documentation: https://zokoanime.video/docs
+- Playback itself and its native controls remain inside the ZokoAnime player.
+- The Yoru controller underneath provides episode navigation, audio-track selection, full-screen and a progress display when the provider sends progress values.
+- The iframe is not covered by a transparent gesture layer, so taps reach the provider player, including its native play/pause/seek controls. Autoplay is requested; browsers may still require a tap or start muted.
+- Yoru does not fake parent-page pause/play or seeking commands; those controls are provided by the embedded player itself because the published ZokoAnime API does not document outbound control messages.
+- Progress history updates only when the embed sends compatible progress/completion messages. If the provider changes its message payload, the parser may need updating.
+
+See the provider's current documentation: https://zokoanime.video/docs
 
 ## Run locally
 
